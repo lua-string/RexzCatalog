@@ -1,0 +1,721 @@
+
+--====================================================
+-- REXZ CATALOG ☘️
+-- FULL LOCAL SCRIPT
+-- StarterPlayerScripts
+--====================================================
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local AvatarEditorService = game:GetService("AvatarEditorService")
+local UserInputService = game:GetService("UserInputService")
+local InsertService = game:GetService("InsertService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local old = playerGui:FindFirstChild("RexzCatalog")
+if old then old:Destroy() end
+
+-- COLORS
+local C = {
+	white = Color3.fromRGB(255,255,255),
+	mint = Color3.fromRGB(187,239,202),
+	pale = Color3.fromRGB(237,250,240),
+	green = Color3.fromRGB(115,194,139),
+	dark = Color3.fromRGB(56,105,70),
+	text = Color3.fromRGB(82,117,91),
+	border = Color3.fromRGB(211,239,218),
+	red = Color3.fromRGB(224,104,112)
+}
+
+local function make(class, props, parent)
+	local obj = Instance.new(class)
+	for k,v in pairs(props or {}) do
+		obj[k] = v
+	end
+	obj.Parent = parent
+	return obj
+end
+
+local function round(obj, radius)
+	make("UICorner", {
+		CornerRadius = UDim.new(0,radius or 10)
+	},obj)
+end
+
+local function stroke(obj, color, thickness)
+	make("UIStroke", {
+		Color = color or C.border,
+		Thickness = thickness or 1
+	},obj)
+end
+
+local function tween(obj, props, time)
+	TweenService:Create(
+		obj,
+		TweenInfo.new(time or .22,Enum.EasingStyle.Quart,Enum.EasingDirection.Out),
+		props
+	):Play()
+end
+
+local function button(parent, name, text, size, position)
+	local b = make("TextButton",{
+		Name = name,
+		Size = size,
+		Position = position,
+		BackgroundColor3 = C.pale,
+		Text = text,
+		TextColor3 = C.dark,
+		Font = Enum.Font.GothamBold,
+		TextSize = 11,
+		AutoButtonColor = false
+	},parent)
+	round(b,9)
+	stroke(b,C.border,1)
+	b.MouseButton1Down:Connect(function()
+		tween(b,{Size = size - UDim2.fromOffset(2,2)},.08)
+	end)
+	b.MouseButton1Up:Connect(function()
+		tween(b,{Size = size},.12)
+	end)
+	return b
+end
+
+-- GUI
+local gui = make("ScreenGui",{
+	Name = "RexzCatalog",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = true,
+	DisplayOrder = 100
+},playerGui)
+
+-- FLOATING BUTTON
+local floating = make("TextButton",{
+	Name = "CatalogToggle",
+	Size = UDim2.fromOffset(44,44),
+	Position = UDim2.new(1,-56,.52,0),
+	BackgroundColor3 = C.white,
+	Text = "☘",
+	TextColor3 = C.green,
+	TextSize = 25,
+	Font = Enum.Font.GothamBold,
+	AutoButtonColor = false
+},gui)
+round(floating,14)
+stroke(floating,C.green,2)
+
+-- MAIN WINDOW
+local window = make("Frame",{
+	Name = "CatalogWindow",
+	Size = UDim2.new(.92,0,.62,0),
+	Position = UDim2.new(.5,0,.5,0),
+	AnchorPoint = Vector2.new(.5,.5),
+	BackgroundColor3 = C.white,
+	Visible = false
+},gui)
+round(window,15)
+stroke(window,C.border,1.5)
+
+local scale = make("UIScale",{
+	Scale = .92
+},window)
+
+-- HEADER
+local header = make("Frame",{
+	Size = UDim2.new(1,0,0,39),
+	BackgroundColor3 = C.pale
+},window)
+round(header,14)
+
+make("TextLabel",{
+	Size = UDim2.new(1,-125,1,0),
+	Position = UDim2.fromOffset(12,0),
+	BackgroundTransparency = 1,
+	Text = "☘ REXZ CATALOG",
+	TextColor3 = C.dark,
+	TextSize = 14,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left
+},header)
+
+local r15 = button(header,"R15","R15",UDim2.fromOffset(34,25),UDim2.new(1,-112,0,7))
+local r6 = button(header,"R6","R6",UDim2.fromOffset(30,25),UDim2.new(1,-73,0,7))
+local minimize = button(header,"Minimize","—",UDim2.fromOffset(25,25),UDim2.new(1,-42,0,7))
+local close = button(header,"Close","×",UDim2.fromOffset(25,25),UDim2.new(1,-13,0,7))
+
+-- LEFT PANEL
+local left = make("Frame",{
+	Position = UDim2.fromOffset(9,47),
+	Size = UDim2.new(.59,-12,1,-56),
+	BackgroundTransparency = 1
+},window)
+
+local search = make("TextBox",{
+	Size = UDim2.new(1,-5,0,30),
+	BackgroundColor3 = C.pale,
+	PlaceholderText = "Search catalog...",
+	Text = "",
+	TextColor3 = C.dark,
+	PlaceholderColor3 = C.text,
+	Font = Enum.Font.Gotham,
+	TextSize = 11,
+	ClearTextOnFocus = false
+},left)
+round(search,9)
+stroke(search,C.border,1)
+
+local tools = make("Frame",{
+	Position = UDim2.fromOffset(0,35),
+	Size = UDim2.new(1,-5,0,27),
+	BackgroundTransparency = 1
+},left)
+
+local more = button(tools,"More","More",UDim2.fromOffset(43,24),UDim2.fromOffset(0,0))
+local userButton = button(tools,"User","User",UDim2.fromOffset(43,24),UDim2.fromOffset(47,0))
+local undo = button(tools,"Undo","Undo",UDim2.fromOffset(43,24),UDim2.fromOffset(94,0))
+local reset = button(tools,"Reset","Reset",UDim2.fromOffset(43,24),UDim2.fromOffset(141,0))
+
+-- CATEGORY TABS
+local tabs = make("ScrollingFrame",{
+	Position = UDim2.fromOffset(0,66),
+	Size = UDim2.new(1,-5,0,29),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 0,
+	ScrollingDirection = Enum.ScrollingDirection.X,
+	CanvasSize = UDim2.fromOffset(0,0)
+},left)
+
+local tabLayout = make("UIListLayout",{
+	FillDirection = Enum.FillDirection.Horizontal,
+	Padding = UDim.new(0,4),
+	SortOrder = Enum.SortOrder.LayoutOrder
+},tabs)
+
+local categories = {
+	"All","Clothing","Accessories","Hair",
+	"Faces","Characters","Animations"
+}
+
+local selectedCategory = "All"
+local tabButtons = {}
+
+local grid = make("ScrollingFrame",{
+	Name = "CatalogGrid",
+	Position = UDim2.fromOffset(0,99),
+	Size = UDim2.new(1,-5,1,-119),
+	BackgroundColor3 = C.pale,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 3,
+	ScrollBarImageColor3 = C.green,
+	CanvasSize = UDim2.fromOffset(0,0)
+},left)
+round(grid,9)
+
+local gridLayout = make("UIGridLayout",{
+	CellSize = UDim2.fromOffset(91,112),
+	CellPadding = UDim2.fromOffset(6,6),
+	SortOrder = Enum.SortOrder.LayoutOrder
+},grid)
+
+gridLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+	grid.CanvasSize = UDim2.fromOffset(
+		0,gridLayout.AbsoluteContentSize.Y + 12
+	)
+end)
+
+local status = make("TextLabel",{
+	Position = UDim2.new(0,0,1,-17),
+	Size = UDim2.new(1,-5,0,16),
+	BackgroundTransparency = 1,
+	Text = "Ready ☘",
+	TextColor3 = C.text,
+	TextSize = 9,
+	Font = Enum.Font.Gotham,
+	TextXAlignment = Enum.TextXAlignment.Left
+},left)
+
+-- RIGHT PREVIEW
+local previewPanel = make("Frame",{
+	Position = UDim2.new(.61,0,0,47),
+	Size = UDim2.new(.37,-9,1,-56),
+	BackgroundColor3 = C.pale
+},window)
+round(previewPanel,11)
+stroke(previewPanel,C.border,1)
+
+make("TextLabel",{
+	Size = UDim2.new(1,0,0,25),
+	BackgroundTransparency = 1,
+	Text = "AVATAR PREVIEW",
+	TextColor3 = C.dark,
+	TextSize = 10,
+	Font = Enum.Font.GothamBold
+},previewPanel)
+
+local viewport = make("ViewportFrame",{
+	Position = UDim2.fromOffset(5,27),
+	Size = UDim2.new(1,-10,1,-34),
+	BackgroundColor3 = C.white,
+	BorderSizePixel = 0,
+	Ambient = Color3.fromRGB(200,220,205),
+	LightColor = C.white,
+	LightDirection = Vector3.new(-1,-1,-1)
+},previewPanel)
+round(viewport,9)
+
+local world = make("WorldModel",{},viewport)
+local camera = make("Camera",{},viewport)
+viewport.CurrentCamera = camera
+
+local previewModel
+local currentRig = "R15"
+
+local function updatePreview()
+	if previewModel then
+		previewModel:Destroy()
+		previewModel = nil
+	end
+
+	local character = player.Character
+	if not character then return end
+
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then return end
+
+	local ok,description = pcall(function()
+		return humanoid:GetAppliedDescription()
+	end)
+	if not ok then return end
+
+	local success,model = pcall(function()
+		return Players:CreateHumanoidModelFromDescriptionAsync(
+			description,
+			currentRig == "R6"
+				and Enum.HumanoidRigType.R6
+				or Enum.HumanoidRigType.R15
+		)
+	end)
+
+	if not success or not model then return end
+
+	previewModel = model
+	model.Parent = world
+
+	for _,part in ipairs(model:GetDescendants()) do
+		if part:IsA("BasePart") then
+			part.Anchored = true
+			part.CanCollide = false
+		end
+	end
+
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if root then
+		model:PivotTo(CFrame.new(0,0,0))
+	end
+
+	camera.CFrame = CFrame.new(
+		Vector3.new(0,1.5,7),
+		Vector3.new(0,1.5,0)
+	)
+end
+
+-- CATALOG DATA
+local searching = false
+local catalogResults = {}
+local pages
+local history = {}
+local selectedAsset
+
+local function clearCards()
+	for _,v in ipairs(grid:GetChildren()) do
+		if v:IsA("Frame") then
+			v:Destroy()
+		end
+	end
+end
+
+local function getAssetTypes()
+	local map = {
+		Clothing = {
+			"Shirt","Pants","TShirt"
+		},
+		Accessories = {
+			"Hat","HairAccessory","FaceAccessory",
+			"NeckAccessory","ShoulderAccessory",
+			"FrontAccessory","BackAccessory",
+			"WaistAccessory"
+		},
+		Hair = {"HairAccessory"},
+		Faces = {"Face"},
+		Characters = {"Head","Torso","LeftArm","RightArm","LeftLeg","RightLeg"},
+		Animations = {
+			"IdleAnimation","WalkAnimation","RunAnimation",
+			"JumpAnimation","FallAnimation","ClimbAnimation",
+			"SwimAnimation
+		}
+	}
+
+	local result = {}
+	local names = map[selectedCategory]
+
+	if not names then
+		for _,group in pairs(map) do
+			for _,name in ipairs(group) do
+				table.insert(names or {},name)
+			end
+		end
+	else
+		for _,name in ipairs(names) do
+			local success,value = pcall(function()
+				return Enum.AvatarAssetType[name]
+			end)
+			if success and value then
+				table.insert(result,value)
+			end
+		end
+	end
+
+	return result
+end
+
+local function applyAsset(item)
+	local character = player.Character
+	if not character then return end
+
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then return end
+
+	local ok,description = pcall(function()
+		return humanoid:GetAppliedDescription()
+	end)
+	if not ok then return end
+
+	local id = tonumber(item.AssetId)
+	if not id then return end
+
+	local assetType = tostring(item.AssetType or "")
+	table.insert(history,description:Clone())
+
+	local success = pcall(function()
+		if assetType:find("Shirt") then
+			description.Shirt = id
+		elseif assetType:find("Pants") then
+			description.Pants = id
+		elseif assetType:find("TShirt") then
+			description.GraphicTShirt = id
+		elseif assetType:find("Face") then
+			description.Face = id
+		elseif assetType:find("Head") then
+			description.Head = id
+		else
+			local accessories = description:GetAccessories(true)
+			table.insert(accessories,{
+				AssetId = id,
+				AccessoryType = Enum.AccessoryType.Unknown,
+				IsLayered = false
+			})
+			description:SetAccessories(accessories,true)
+		end
+
+		humanoid:ApplyDescriptionResetAsync(description)
+	end)
+
+	if success then
+		status.Text = "Applied: " .. tostring(item.Name)
+		updatePreview()
+	else
+		status.Text = "This item couldn't be applied."
+	end
+end
+
+local function createCard(item)
+	local card = make("Frame",{
+		BackgroundColor3 = C.white
+	},grid)
+	round(card,9)
+	stroke(card,C.border,1)
+
+	local image = make("ImageLabel",{
+		Position = UDim2.fromOffset(5,5),
+		Size = UDim2.new(1,-10,0,65),
+		BackgroundColor3 = C.pale,
+		Image = "rbxthumb://type=Asset&id=" ..
+			tostring(item.AssetId) .. "&w=150&h=150",
+		ScaleType = Enum.ScaleType.Fit
+	},card)
+	round(image,7)
+
+	make("TextLabel",{
+		Position = UDim2.fromOffset(4,72),
+		Size = UDim2.new(1,-8,0,20),
+		BackgroundTransparency = 1,
+		Text = tostring(item.Name or "Catalog Item"),
+		TextColor3 = C.dark,
+		TextSize = 9,
+		Font = Enum.Font.GothamBold,
+		TextWrapped = true
+	},card)
+
+	local try = button(
+		card,
+		"Try",
+		"TRY",
+		UDim2.new(1,-10,0,20),
+		UDim2.new(0,5,1,-24)
+	)
+
+	try.MouseButton1Click:Connect(function()
+		selectedAsset = item
+		applyAsset(item)
+	end)
+
+	card.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			selectedAsset = item
+		end
+	end)
+end
+
+-- SEARCH
+local function searchCatalog()
+	if searching then return end
+
+	searching = true
+	pages = nil
+	catalogResults = {}
+	clearCards()
+	status.Text = "Loading catalog ☘..."
+
+	local success,result = pcall(function()
+		local params = CatalogSearchParams.new()
+		params.SearchKeyword = search.Text
+		params.Limit = 30
+		params.SortType = Enum.CatalogSortType.Relevance
+
+		local types = getAssetTypes()
+		if #types > 0 then
+			params.AssetTypes = types
+		end
+
+		return AvatarEditorService:SearchCatalogAsync(params)
+	end)
+
+	if success then
+		pages = result
+
+		local pageOK,page = pcall(function()
+			return pages:GetCurrentPage()
+		end)
+
+		if pageOK then
+			for _,item in ipairs(page) do
+				table.insert(catalogResults,item)
+				createCard(item)
+			end
+			status.Text = #page .. " items loaded ☘"
+		else
+			status.Text = "Couldn't load items."
+		end
+	else
+		status.Text = "Catalog search failed."
+		warn(result)
+	end
+
+	searching = false
+end
+
+-- CATEGORY BUTTONS
+for i,name in ipairs(categories) do
+	local tab = button(
+		tabs,
+		name,
+		name,
+		UDim2.fromOffset(75,25),
+		UDim2.fromOffset(0,0)
+	)
+	tab.LayoutOrder = i
+	tabButtons[name] = tab
+
+	tab.MouseButton1Click:Connect(function()
+		selectedCategory = name
+
+		for category,b in pairs(tabButtons) do
+			b.BackgroundColor3 = category == name
+				and C.mint or C.pale
+		end
+
+		searchCatalog()
+	end)
+end
+
+tabLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+	tabs.CanvasSize = UDim2.fromOffset(
+		tabLayout.AbsoluteContentSize.X + 5,0
+	)
+end)
+
+-- BUTTON ACTIONS
+search.FocusLost:Connect(function(enterPressed)
+	if enterPressed then
+		searchCatalog()
+	end
+end)
+
+more.MouseButton1Click:Connect(function()
+	if pages and pages.IsFinished == false then
+		local ok = pcall(function()
+			pages:AdvanceToNextPageAsync()
+			local page = pages:GetCurrentPage()
+
+			for _,item in ipairs(page) do
+				table.insert(catalogResults,item)
+				createCard(item)
+			end
+
+			status.Text = "More items loaded ☘"
+		end)
+
+		if not ok then
+			status.Text = "No more items."
+		end
+	else
+		status.Text = "No more pages."
+	end
+end)
+
+userButton.MouseButton1Click:Connect(function()
+	search.Text = player.Name
+	searchCatalog()
+end)
+
+undo.MouseButton1Click:Connect(function()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local previous = table.remove(history)
+
+	if humanoid and previous then
+		pcall(function()
+			humanoid:ApplyDescriptionResetAsync(previous)
+		end)
+		updatePreview()
+		status.Text = "Undo complete ☘"
+	else
+		status.Text = "Nothing to undo."
+	end
+end)
+
+reset.MouseButton1Click:Connect(function()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+
+	if humanoid then
+		pcall(function()
+			humanoid:ApplyDescriptionResetAsync(
+				Players:GetHumanoidDescriptionFromUserId(player.UserId)
+			)
+		end)
+		history = {}
+		updatePreview()
+		status.Text = "Avatar reset ☘"
+	end
+end)
+
+r15.MouseButton1Click:Connect(function()
+	currentRig = "R15"
+	updatePreview()
+	status.Text = "R15 preview ☘"
+end)
+
+r6.MouseButton1Click:Connect(function()
+	currentRig = "R6"
+	updatePreview()
+	status.Text = "R6 preview ☘"
+end)
+
+-- OPEN / CLOSE / MINIMIZE
+local opened = false
+local minimized = false
+
+local function openCatalog()
+	opened = not opened
+	window.Visible = opened
+
+	if opened then
+		scale.Scale = .85
+		tween(scale,{Scale = 1},.25)
+		updatePreview()
+		if #catalogResults == 0 then
+			searchCatalog()
+		end
+	end
+end
+
+floating.MouseButton1Click:Connect(openCatalog)
+
+close.MouseButton1Click:Connect(function()
+	opened = false
+	window.Visible = false
+end)
+
+minimize.MouseButton1Click:Connect(function()
+	minimized = not minimized
+
+	if minimized then
+		left.Visible = false
+		previewPanel.Visible = false
+		window.Size = UDim2.new(.7,0,0,39)
+	else
+		left.Visible = true
+		previewPanel.Visible = true
+		window.Size = UDim2.new(.92,0,.62,0)
+	end
+end)
+
+-- PREVIEW ROTATION
+local dragging = false
+local lastX = 0
+local rotation = 0
+
+viewport.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		lastX = input.Position.X
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if not dragging or not previewModel then return end
+
+	if input.UserInputType == Enum.UserInputType.MouseMovement
+		or input.UserInputType == Enum.UserInputType.Touch then
+		local difference = input.Position.X - lastX
+		lastX = input.Position.X
+		rotation += difference * .01
+
+		previewModel:PivotTo(
+			CFrame.new(0,0,0) * CFrame.Angles(0,rotation,0)
+		)
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = false
+	end
+end)
+
+-- CHARACTER RESPAWN
+player.CharacterAdded:Connect(function()
+	task.wait(1)
+	if opened then
+		updatePreview()
+	end
+end)
+
+-- START
+searchCatalog()
+print("REXZ CATALOG ☘️ LOADED")
